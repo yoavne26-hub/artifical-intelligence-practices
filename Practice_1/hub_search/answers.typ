@@ -13,6 +13,8 @@
 #let formula(body) = block(width: 100%, above: 0.4em, below: 0.65em)[#align(center)[#body]]
 #let latin(body) = box(text(dir: ltr)[#body])
 
+יואב נשר, מס ת.ז: 207822099
+
 תרגיל בית 1 - יסודות הבינה המלאכותית (364-1-1441)
 
 = שאלה 1 - בחירת מרכזים לקמפיין
