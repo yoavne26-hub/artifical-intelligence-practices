@@ -15,9 +15,12 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 def load_county_graph(csv_path=None):
     """Read the CSV into an undirected map of counties to their neighbors."""
     if csv_path is None:
-        csv_path = SCRIPT_DIR / "adjacency.csv"
-        if not csv_path.is_file():
-            csv_path = csv_path.parent.parent / "adjacency.csv"
+        candidates = (
+            SCRIPT_DIR / "adjacency.csv",
+            SCRIPT_DIR.parent / "adjacency.csv",
+            Path.cwd() / "adjacency.csv",
+        )
+        csv_path = next((path for path in candidates if path.is_file()), candidates[0])
 
     graph = {}
     with open(csv_path, encoding="utf-8-sig", newline="") as source:
