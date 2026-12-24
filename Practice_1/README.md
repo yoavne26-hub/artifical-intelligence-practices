@@ -1,5 +1,7 @@
 # Practice 1 · Hub Search Lab
 
+> **Post-grading update:** Practice 1 received 93/100. This guide and the visualizer describe the original submission. See the [revised solution](revised/README.md) for the improved solver, proofs, tests, and benchmarks, and [grading feedback](revised/GRADING_FEEDBACK.md) for the official evaluation.
+
 ## The assignment
 
 **From Sea to Shining Sea** models campaign hub placement as a search problem. The input is an ordered list of starting counties, their parties, and a hub budget. The solver chooses hub locations and assigns each start to a reachable hub of the same party. A route may pass through counties of any party, and each county-to-county move costs one. The objective is to minimize the sum of the route lengths.
