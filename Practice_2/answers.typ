@@ -1,4 +1,4 @@
-#set document(title: "Problem Set 2 - Foundations of Artificial Intelligence")
+#set document(date: none, title: "Problem Set 2 - Foundations of Artificial Intelligence")
 #set page(paper: "a4", margin: (top: 2.2cm, bottom: 2.2cm, left: 2.35cm, right: 2.35cm))
 #set text(font: "Arial", size: 11pt, lang: "en", dir: ltr)
 #set par(leading: 0.6em, spacing: 0.72em, first-line-indent: 0.35cm)
@@ -23,65 +23,69 @@
 
 == 1.1 The cost of a placement
 
-I ran breadth-first search (BFS) from each starting county to find the shortest distances to the other counties. Each move to an adjacent county costs one. Once I choose the hubs, I assign each starting location to the closest reachable hub of its party. Since there is no limit on the number of locations a hub can serve, this choice minimizes the total cost for that placement.
+Each move to an adjacent county costs one, so I used breadth-first search (BFS) from each starting county to find the shortest paths. I assign each location to the nearest reachable hub of its party. A hub can serve any number of locations, so minimizing each distance separately minimizes their sum for a given placement.
 
-I grouped the locations by party and connected component. One hub is enough to serve a whole group. When there are too few hubs, I first serve as many locations as possible by choosing the largest groups. If two groups have the same size, I prefer the one with the lower cost using one hub. I keep the same groups covered throughout the search.
+I grouped locations by party and connected component. One hub can serve a whole group. If there are too few hubs, I choose the largest groups first to serve as many locations as possible. I break ties by the lower cost of using one hub. I keep these groups covered and sum the distances of the locations I serve.
 
 == 1.2 Simulated annealing
 
-I put one hub at a random starting location in each selected group. For each additional hub, I give a location at distance $D$ from its nearest suitable hub a weight of $D^2$. For example, a location four moves away is four times as likely to be chosen as one two moves away. I recalculate these weights after each choice. If all the distances are zero, I fill any remaining slots at random from the unused sites.
+I put one hub at a random starting location in each selected group. For each extra hub, I give each location a weight of $D^2$, where $D$ is its distance to its closest suitable hub. A location four moves away is four times as likely to be chosen as one two moves away. I update the distances after each choice. If all distances are zero, I fill as many spare slots as possible by randomly selecting unused eligible sites.
 
-At each step I choose a legal neighbor uniformly at random. A move replaces one hub. I can move it to an adjacent county, to a starting location, or to a county that minimizes the sum of distances for the locations it serves. If a group has another hub, I can also move the spare hub to a starting location in a different group and change its party accordingly.
+A move replaces one hub. I consider moving it to a starting location or to a county minimizing the sum of distances for the locations it serves. If another hub covers the same group, I can move the spare hub to a starting location in a different group and assign it to that group's party.
 
-For a spare hub serving at least two locations, I also try the best county for those locations together with one more location from the same group. This lets me consider how the hub could attract a location currently served by another hub. I recalculate the assignments and total travel cost after each move.
+If the spare hub serves at least two locations, I also add one other location from its group at a time and find the best county for each enlarged set. This lets the hub attract a location from another hub. If there is no such move, I try adjacent counties.
 
-Let $Delta = C_"new" - C_"current"$ be the change in total cost. I accept the move if $Delta <= 0$. If the cost increases, I accept it with probability $exp(-Delta / T(t))$. The minus sign follows from using the negative of the cost as the value of the state.
+I choose one of these placements uniformly at random. I then reassign the locations and calculate $Delta = C_"new" - C_"current"$. If $Delta <= 0$, I accept the move. Otherwise, I accept it with probability $exp(-Delta / T(t))$. The minus sign follows from using the negative travel cost as the value of a state.
 
-#formula($ T(t) = 2 dot (0.1 / 2)^((t-1)/199), quad t = 1, dots, 200 $)
+#formula($ T(t) = 0.01^((t-1)/199), quad t = 1, dots, 200 $)
 
-I chose geometric cooling so that each step reduces the temperature by the same percentage. The exponent has a denominator of 199 because there are 199 changes between steps 1 and 200. This gives $T(1) = 2$ and $T(200) = 0.1$. I return the current placement after 200 proposals, or earlier if there is no legal move.
+There are 199 intervals between 200 proposals. Geometric cooling reduces the temperature by the same percentage at each step, from $T(1) = 1$ to $T(200) = 0.01$. I return the current placement after 200 proposals, or earlier if no legal move exists.
 
 == 1.3 Why I chose this schedule
 
-In the example from the exercise, moving the Red hub from Fairfield to neighboring New Haven adds one move. The probability of accepting this change is about 60.65% at step 1, 10.87% at step 100 and 0.00454% at step 200. Early on, a temporary increase can help me leave a local minimum. Near the end, there are few steps left to recover from an increase.
+In the example from the exercise, moving the Red hub from Fairfield to New Haven adds one move. I accept that increase with probability 36.79% at step 1, 4.47% at step 50 and about 0.0051% at step 100. Early on, accepting a longer route can help me leave a local minimum. Later there are fewer steps left to recover.
 
-I compared starting temperatures of 2 and 10 with the same final temperature of 0.1. I used eight test cases and the same 20 random seeds, 0 through 19, for each case. For each case I checked the optimum by enumerating all feasible groupings of the served locations and finding the best hub for each group. I found the optimum in 152 of 160 runs when I started at 2 and in 147 when I started at 10. I therefore chose 2.
+I tested eight layouts from Practice 1 with seeds 0 through 19. I found each optimum by enumerating compatible groupings of the locations served and finding the cheapest hub for each group. Cooling from 2 to 0.1 gave 152 optimal results in 160 runs when I always included adjacent counties. Using them only as a fallback raised the count to 158. I kept this rule and chose the schedule from 1 to 0.01, which gave 160.
+
+I then tested both versions on 24 new layouts. Eight had one party, eight had both parties spread across the country and eight had a cluster with two distant locations. I used the same 20 seeds for both versions on each layout. The original version reached the optimum in 335 of 480 runs and the final version in 433.
 
 #pagebreak()
 
 == 1.4 Representation and selection in the genetic algorithm
 
-I used a population of ten individuals. Each individual represents a complete placement, and each gene is a pair consisting of a county and a party. I sort the pairs so that the same placement always has the same representation. I generate the initial placements as in section 1.2, trying to obtain ten different placements when possible.
+I used a population of ten individuals. Each individual represents a complete placement, with one gene per hub. A gene is a county and a party. I sort the pairs so that a placement always has the same representation. I generate the initial population as in section 1.2, trying to obtain ten different placements.
 
-Since all individuals serve the same locations, I can compare them by their total travel cost. Let $C$ be the cost of an individual and $B$ the lowest cost in the current population. I give each individual the following fitness weight.
+All individuals serve the same locations, so I compare their total travel costs. Let $C$ be the cost of an individual and $B$ the lowest cost in the current population. My fitness weight is
 
 #formula($ w(C) = 1 / (1 + C - B)^2 $)
 
-For each child, I draw two parents independently with replacement. The probability of selecting an individual is its weight divided by the sum of the weights in the population. An individual with the lowest cost has weight 1. An individual that costs one move more has weight $1/4$. The cheaper one is four times as likely to be selected, and every individual still has a chance. The formula also works when the best cost is zero.
+For each child, I draw two parents independently with replacement. Each individual's selection probability is its weight divided by the sum of all weights. An individual with the lowest cost has weight 1. One that costs a single move more has weight $1/4$. The cheaper one is four times as likely to be selected, but every individual has a chance. The formula also works when the best cost is zero.
 
 == 1.5 How I combine two placements
 
-Suppose one parent has two Blue hubs and one Red hub, and the other has one Blue hub and two Red hubs. If I cut the two lists in county name order, the child could inherit three Blue hubs. It would then have no way to serve the Red locations.
+Suppose one parent has two Blue hubs and one Red hub, and the other has one Blue hub and two Red hubs. If I cut both lists in county name order, the child could inherit three Blue hubs and leave every Red location unserved.
 
-Before the crossover, I reserve one position for each group defined in section 1.1. In each parent I randomly choose one of that group's hubs for the reserved position. I put the remaining hubs in random order after these positions. For $k$ hubs, I choose a cut $r$ uniformly from $1, dots, k$. I take the first $r$ genes from one parent and the rest from the other.
+Before crossover, I reserve one position for each group from section 1.1. In each parent I randomly choose one of that group's hubs for the reserved position. I put the remaining hubs in random order after these positions. For $k$ hubs, I choose a cut $r$ uniformly from $1, dots, k$. I take the first $r$ genes from one parent and the rest from the other.
 
-Whichever parent supplies a reserved position, the child gets a hub for that group. If the same hub appears twice, I keep one copy and fill the empty position with an unused hub from either parent. This is always possible because each parent already has $k$ distinct hubs.
+Whichever parent supplies a reserved position, the child gets a hub for that group. If a hub appears twice, I keep one copy and fill the empty position with an unused hub from either parent. This is always possible because each parent already has $k$ distinct hubs.
 
-I tried a cut after the Blue hub on the example from the exercise. The three terms in each sum correspond to Washington (UT), Hudspeth (TX) and Fairfield (CT), in that order.
+For the example from the exercise, I cut after the Blue hub. The three costs correspond to Washington (UT), Hudspeth (TX) and Fairfield (CT), in that order.
 
 - Parent A - Apache, AZ (Blue) and New Haven, CT (Red). Cost $3 + 4 + 1 = 8$.
 - Parent B - McKinley, NM (Blue) and Fairfield, CT (Red). Cost $4 + 5 + 0 = 9$.
 - Child - Apache, AZ (Blue) and Fairfield, CT (Red). Cost $3 + 4 + 0 = 7$.
 
-The child serves Fairfield locally and saves one move for each Blue location compared with B. The Blue locations are seven moves apart. By the triangle inequality, their distances to any shared hub must add up to at least seven. The child attains this bound.
+The child serves Fairfield locally. The two Blue locations are seven moves apart. By the triangle inequality, their distances to any shared hub must add up to at least seven. The child attains this bound.
 
 == 1.6 Mutation and stopping condition
 
-Each child has a 15% chance of mutation. If there is a legal move, I replace one hub by drawing a neighboring placement using the same fitness formula, with $B$ now the lowest cost among the neighbors. This can introduce a county absent from both parents. Crossover alone can only reuse their hubs.
+Each child has a 15% chance of mutation. I use the moves in section 1.2 and always include adjacent counties. If a move is possible, I draw one neighboring placement using the same fitness weights, with $B$ now the lowest cost among the neighbors. This can introduce a county absent from both parents. Crossover alone can only reuse their hubs.
 
-On the same test cases and seeds, the genetic algorithm reached the optimum in 57 of 160 runs without mutation and in all 160 runs at both 15% and 30%. I chose 15% because it gave the same result with half as many expected mutation attempts per generation, 1.5 instead of 3. On 12 new cases, this rate reached the optimum in 237 of 240 runs.
+On the eight Practice 1 layouts with seeds 0 through 19, I reached the optimum in 57 of 160 runs without mutation and in all 160 runs at both 15% and 30%. I chose 15% because it gave the same result with half as many expected mutation attempts per generation, 1.5 instead of 3.
 
-The ten children form the next generation. I stop at zero cost, after 30 generations without a new best cost, or after 60 generations, whichever comes first. I return the best individual in the final generation.
+I tested 12 more layouts with 8 to 10 locations and 2 to 5 hubs. Four were all Blue, four had two Red locations and the rest Blue, and four had a cluster with two distant locations. With 20 seeds per layout, the genetic algorithm matched the exact optimum in 237 of 240 runs.
+
+The ten children form the next generation. I stop when a generation reaches zero cost, after 30 generations without improvement, or after 60 generations, whichever comes first. I return the best individual in the final generation.
 
 #pagebreak()
 

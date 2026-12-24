@@ -197,12 +197,35 @@ class Landscape:
     def initial_pool(self, size, rng):
         return self.starts[:size]
 
-    def neighbors(self, state):
+    def neighbors(self, state, *, include_adjacent=True):
         self.visits.append(state)
         return self.edges.get(state, [])
 
 
 class LocalSearchTests(unittest.TestCase):
+    def test_annealing_proposes_campaign_sites_and_medians_first(self):
+        starts = [(str(i), "Blue") for i in (0, 4, 6)]
+        problem = q1.Problem(line(7), starts, 1)
+        state = (starts[0],)
+        self.assertEqual(problem.neighbors(state, include_adjacent=False),
+                         [(starts[1],), (starts[2],)])
+        # A non-campaign county remains eligible when it is a median.
+        star = q1.Problem(STAR, LEAVES, 1)
+        self.assertIn((("X", "Blue"),),
+                      star.neighbors((LEAVES[0],), include_adjacent=False))
+        with patch.object(problem, 'initial_state', return_value=state):
+            _, trace = q1.anneal(problem, random.Random(1))
+        self.assertEqual(len(trace), 10)
+        self.assertTrue(all(move[1] in starts for move in trace))
+
+    def test_annealing_uses_adjacent_moves_when_no_other_site_exists(self):
+        start, other = ("0", "Blue"), ("1", "Blue")
+        problem = q1.Problem(line(2), [start], 1)
+        state, trace = q1.anneal(problem, random.Random(7))
+        self.assertEqual(trace[0][:3], (start, other, 1))
+        self.assertEqual(len(trace), 10)
+        self.assertEqual(state, (start,))
+
     def test_five_restarts_keep_first_winner_and_stop_on_tie(self):
         costs = dict(a=8, b=6, c=4, d=4, e=2, f=5)
         problem = Landscape(costs, dict(a=['b','c'], c=['d'], d=['e']), 'afffff')
@@ -216,13 +239,15 @@ class LocalSearchTests(unittest.TestCase):
         a, b, c = ((x, 'Blue') for x in 'ABC')
         x, y, z = (a,), (b,), (c,)
         problem = Landscape({x: 3, y: 4, z: 10000}, {x: [y], y: [z]}, [x])
-        state, actions = q1.anneal(problem, random.Random(1))
+        rng = random.Random(1)
+        with patch.object(rng, 'random', return_value=0.25):
+            state, actions = q1.anneal(problem, rng)
         self.assertEqual(len(problem.visits), 200)
         self.assertEqual(len(actions), 10)
         self.assertEqual(state, y)
         self.assertEqual(actions[0][:3], (a, b, 1))
         self.assertAlmostEqual(actions[0][4], math.exp(-1 / actions[0][3]))
-        self.assertAlmostEqual(actions[0][4], math.exp(-0.5))
+        self.assertAlmostEqual(actions[0][4], math.exp(-1))
         self.assertTrue(actions[0][5])
         self.assertEqual(actions[1][:3], (b, c, 9996))
         self.assertFalse(actions[1][5])
@@ -239,8 +264,8 @@ class LocalSearchTests(unittest.TestCase):
             state, _ = q1.anneal(problem, rng)
         self.assertEqual(state, x)
         self.assertEqual(exponential.call_count, 200)
-        self.assertAlmostEqual(exponential.call_args_list[0].args[0], -1 / 2)
-        self.assertAlmostEqual(exponential.call_args_list[-1].args[0], -1 / 0.1)
+        for step, call in enumerate(exponential.call_args_list):
+            self.assertAlmostEqual(call.args[0], -1 / 0.01 ** (step / 199))
 
     def test_annealing_accepts_improvements_and_equal_cost(self):
         x, y, z = (((v, "Red"),) for v in 'XYZ')
