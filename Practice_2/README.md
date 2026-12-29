@@ -4,7 +4,7 @@ How much difference can one hub make? In the handout example, moving the Blue hu
 
 ## Assignment files
 
-The [hub_search](hub_search) folder contains just the Python solution and the written answers.
+The [hub_search](hub_search) folder contains just the two files requested in the [handout](ex%202.pdf).
 
 | File | Contents |
 | --- | --- |
@@ -77,13 +77,16 @@ Run these commands from this directory. Only experiments, tests and visualizer r
 
 ```sh
 python3 -B -m unittest -q
+python3 -B tests/grade_q1.py --suite both --trials 20
 python3 -B tests/compare_settings.py
 python3 -B tests/compare_settings.py --validation
 ```
 
 [test_q1.py](tests/test_q1.py) checks the public interface, routes, search behavior and edge cases. It also compares A* against an exhaustive enumeration of labeled hub placements on 100 small graphs.
 
-The [initialization study](research/INITIALIZATION.md) compares four ways of placing the first hubs.
+[grade_q1.py](tests/grade_q1.py) checks coverage, costs, assignments, paths and detailed output on 12 practice cases and 12 fresh cases. With 20 trials it makes 1,944 calls, one A* run and 20 runs of each local method per case. It reports optimality separately from output validity.
+
+The [initialization study](research/INITIALIZATION.md) compares four ways of placing the first hubs. The [archived notes](docs/archive) record earlier experiments and use the original method numbers. The table above gives the current mapping.
 
 [compare_settings.py](tests/compare_settings.py) first uses eight [Practice 1 cases](../Practice_1/revised/benchmark.py) and their [reference optima](../Practice_1/revised/benchmark_results.csv). Each setting uses seeds 0 through 19 on every layout. A run counts as optimal if it matches both the maximum coverage and the minimum cost at that coverage. Keep both practice folders in place to run the experiments. The solver itself runs independently.
 

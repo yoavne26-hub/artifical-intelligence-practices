@@ -23,7 +23,7 @@ Start with one hub per selected party-component group, chosen uniformly from tha
 
 1. For each campaign location i, compute D(i), its shortest distance to the nearest reachable hub of its own party.
 2. Give the location weight D(i)². Divide by the sum of weights to obtain the probability. Draw a site and add its labeled hub.
-3. Recompute the distances before placing another hub. If every weight is zero, sample unused eligible sites without replacement until the hub budget or available sites run out. This edge case did not occur in the test suite.
+3. Recompute the distances before placing another hub. If every weight is zero, use the spare-site rule in the [archived Q1 plan](../docs/archive/Q1_PLAN.md). This edge case did not occur in the test suite.
 
 The score always sums the original distances. Squaring affects only the sampling probabilities. Arthur and Vassilvitskii describe [D² sampling and the generalization to other powers](https://www.cs.columbia.edu/~verma/classes/uml/ref/clustering_kmean_plusplus_arthur_vassilvitskii.pdf) in sections 2 and 5. The party restrictions and group-first rule are adaptations. This study makes no approximation guarantee.
 
