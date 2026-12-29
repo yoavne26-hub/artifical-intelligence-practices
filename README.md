@@ -8,6 +8,10 @@ Course exercises in artificial intelligence, with implementations, written expla
 | --- | --- | --- |
 | [Practice 1 · Hub Search Lab](Practice_1/README.md) | A* search, shortest paths, and heuristic design | Place campaign hubs on a U.S. county graph, then replay the search state by state |
 
+## Practice 1 - post-grading revision
+
+**Official grade: 93/100.** The [revised Hub Search solution](Practice_1/revised/README.md) fixes partial coverage, reports the initial heuristic, and improves heuristic tightness and runtime. The [grading feedback](Practice_1/revised/GRADING_FEEDBACK.md) and eight reproducible benchmark results are included. The original submission and replay remain intact.
+
 ## Practice 1 at a glance
 
 Give each starting county a party and set a hub budget. The solver finds same-party assignments that minimize the total number of county-to-county moves. In the example below, **four hubs serve ten starts in 72 moves** after 50 priority-queue removals.
