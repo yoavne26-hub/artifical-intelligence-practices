@@ -7,6 +7,7 @@ Course exercises in artificial intelligence, with implementations, written expla
 | Practice | Topic | What you can explore |
 | --- | --- | --- |
 | [Practice 1 · Hub Search Lab](Practice_1/README.md) | A* search, shortest paths, and heuristic design | Place campaign hubs on a U.S. county graph, then replay the search state by state |
+| [Practice 2 · Local Search and CSPs](Practice_2/README.md) | Hill climbing, simulated annealing, local beam search, genetic algorithms and constraint satisfaction | Compare four ways to place hubs, draw the four-queens constraint graph, and derive the running time of AC-3 |
 
 ## Practice 1 - post-grading revision
 
