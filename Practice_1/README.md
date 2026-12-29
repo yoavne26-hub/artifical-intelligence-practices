@@ -103,7 +103,7 @@ locations = [
 find_hub(locations, hub_number=2, search_method=1, detail_output=True)
 ```
 
-Use county names as written in [adjacency.csv](adjacency.csv). Search method `1` runs A*. The function prints chosen hubs, assignments in input order, total cost, and each shortest route with its cost. Detailed output also prints the heuristic at the final state. If full coverage is infeasible, the function prints `No hub assigned` for every entry and a cost of zero for the empty set of routes. The visualizer labels that outcome **Infeasible**.
+Use county names as written in [adjacency.csv](adjacency.csv). Search method `1` runs A*. The function prints chosen hubs, assignments in input order, total cost, and each shortest route with its cost. Detailed output also prints the heuristic at the final state. If full coverage is infeasible, the function prints `No hub assigned` for every entry and an infinite total and per-path cost. The visualizer labels that outcome **Infeasible**.
 
 ## Files
 

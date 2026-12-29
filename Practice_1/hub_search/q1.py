@@ -194,7 +194,7 @@ def find_hub(locations, hub_number, search_method, detail_output):
     result = search_hubs(locations, hub_number, distances_by_county)
     if result is None:
         assignments = [None] * len(locations)
-        total_cost = 0
+        total_cost = inf
         heuristic = inf
     else:
         assignments, total_cost, _ = result
@@ -218,6 +218,7 @@ def find_hub(locations, hub_number, search_method, detail_output):
     for (start, _), hub in zip(locations, assignments):
         if hub is None:
             print("No hub assigned")
+            print("Cost: inf")
             continue
 
         destination, _ = hub
