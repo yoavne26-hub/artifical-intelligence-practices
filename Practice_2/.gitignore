@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Keep the original handout and private review material local.
+/ex 2.pdf
+/docs/archive/
+/tests/grade_q1.py

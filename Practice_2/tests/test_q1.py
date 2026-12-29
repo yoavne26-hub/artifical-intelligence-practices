@@ -13,9 +13,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import q1
-
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+from hub_search import q1
 W = ("Washington County, UT", "Blue")
 H = ("Hudspeth County, TX", "Blue")
 F = ("Fairfield County, CT", "Red")
@@ -295,6 +295,13 @@ class LocalSearchTests(unittest.TestCase):
             _, trace = solve(fixed, random.Random(1))
             self.assertFalse(trace)
 
+    def test_beam_returns_final_bag_even_when_an_earlier_bag_was_cheaper(self):
+        problem = Landscape(dict(a=7, b=8, c=9, d=1, e=5, f=6, g=3, h=4, i=8),
+                            dict(a=['d','e','f'], d=['g','h','i']), 'abc')
+        state, bags = q1.local_beam(problem, random.Random(9))
+        self.assertEqual(bags, (('d', 'e', 'f'), ('g', 'h', 'i')))
+        self.assertEqual(state, 'g')
+
 
 class GeneticTests(unittest.TestCase):
     def test_mutation_comparison_uses_the_same_initial_population(self):
@@ -387,6 +394,20 @@ def output(locations, count, method, detailed, seed=21):
 
 
 class PublicTests(unittest.TestCase):
+    def test_method_numbers_from_december_27(self):
+        for method, name in enumerate(('astar', 'anneal', 'local_beam', 'genetic', 'hill_climb'), 1):
+            with self.subTest(method=method), patch.object(q1, name, return_value=('state', ())) as fn:
+                graph = q1.Problem(STAR, LEAVES, 1)
+                rng = random.Random(15)
+                self.assertEqual(q1.solve(graph, method, rng), ('state', ()))
+                fn.assert_called_once_with(graph, *(() if method == 1 else (rng,)))
+
+    def test_public_entry_point_never_sets_a_seed(self):
+        with patch.object(q1.random, 'seed', side_effect=AssertionError('fixed seed')), \
+                contextlib.redirect_stdout(io.StringIO()):
+            for method in range(2, 6):
+                q1.find_hub(EXAMPLE, 2, method, False)
+
     def test_signature(self):
         self.assertEqual(list(inspect.signature(q1.find_hub).parameters),
                          ['locations', 'hub_number', 'search_method', 'detail_output'])
@@ -412,8 +433,8 @@ Cost: 0
 ''')
 
     def test_all_output_modes_and_trace_lengths(self):
-        for method, heading, count in [(1,'Heuristic:',1), (2,None,0), (3,'Actions:',10),
-                                       (4,'Bags:',10), (5,'Population after generation 1:',10)]:
+        for method, heading, count in [(1,'Heuristic:',1), (2,'Actions:',10), (3,'Beam:',40),
+                                       (4,'Population:',10), (5,None,0)]:
             with self.subTest(method=method):
                 plain = output(EXAMPLE, 2, method, False)
                 verbose = output(EXAMPLE, 2, method, True)
@@ -421,7 +442,7 @@ Cost: 0
                 self.assertEqual(len(intro.splitlines()), 6)
                 self.assertIn(" -> ", paths)
                 self.assertEqual(paths.count("Cost: "), 3)
-                if method == 2:
+                if method == 5:
                     self.assertEqual(plain, verbose)
                     continue
                 header, raw = verbose.split(heading + "\n")
@@ -430,27 +451,40 @@ Cost: 0
                 self.assertEqual(len(detail.splitlines()), count)
                 if method == 1:
                     self.assertEqual(detail, "7\n")
+                lines = detail.splitlines()
+                if method == 2:
+                    for i, action in enumerate(lines, 1):
+                        self.assertTrue(action.startswith(f"t={i}, T="))
+                        self.assertIn("action: replace ", action)
+                        self.assertIn("cost change: ", action)
+                        self.assertIn("probability: ", action)
                 if method == 3:
-                    self.assertEqual(detail.count("p="), 10)
+                    for i in range(10):
+                        self.assertEqual(lines[4*i], f"Step {i+1}:")
+                        for placement in lines[4*i+1:4*i+4]:
+                            self.assertRegex(placement, r"^\s*\{.+\} cost: \d+$")
                 if method == 4:
-                    self.assertEqual([s.count("{") for s in detail.splitlines()], [3]*10)
-                if method == 5:
-                    self.assertEqual(detail.count("{"), 10)
+                    for i, placement in enumerate(lines, 1):
+                        self.assertTrue(placement.startswith(f"{i}. {{"))
+                        self.assertIn("} cost: ", placement)
 
     def test_partial_coverage_and_no_spurious_diagnostics(self):
         for method in range(1, 6):
             plain = output(EXAMPLE, 1, method, False)
             self.assertEqual(plain.count("No hub assigned"), 2)
             self.assertIn("No hub assigned}\nCost:\n7\nPaths:", plain)
-            self.assertTrue(plain.endswith("No hub assigned\nCost: inf\n"))
+            self.assertTrue(plain.endswith("No hub assigned\n"))
+            self.assertNotIn("Cost: inf", plain)
+            self.assertIn("Paths:\nNo hub assigned\n{", output([F, W, H], 1, method, True))
 
     def test_no_legal_moves_keep_real_output(self):
         for method in range(1, 6):
             text = output([("Guam, GU","Blue")], 5, method, True)
             self.assertIn("Hubs:\n{Guam, GU (B)}\n", text)
             self.assertTrue(text.endswith("Paths:\n{Guam, GU}\nCost: 0\n"))
-            if method in (3, 4):
-                self.assertIn("No legal moves", text)
+            if method in (2, 3):
+                heading = "Actions:" if method == 2 else "Beam:"
+                self.assertIn(heading + "\nPaths:\n", text)
             self.assertEqual(output([], 0, method, False),
                              "Hubs:\n{}\nAssignments:\n{}\nCost:\n0\nPaths:\n")
 
@@ -463,8 +497,8 @@ Cost: 0
         with tempfile.TemporaryDirectory() as td:
             module = Path(td) / 'submission'
             module.mkdir()
-            for file in ('q1.py', 'adjacency.csv'):
-                shutil.copyfile(HERE / file, module / file)
+            shutil.copyfile(HERE / 'hub_search' / 'q1.py', module / 'q1.py')
+            shutil.copyfile(HERE / 'adjacency.csv', module / 'adjacency.csv')
             script = ("import sys; sys.path.insert(0, 'submission'); import q1; "
                       "q1.find_hub([('Fairfield County, CT','Red')],1,2,False)")
             proc = subprocess.run([sys.executable, '-B', '-I', '-c', script], cwd=td,

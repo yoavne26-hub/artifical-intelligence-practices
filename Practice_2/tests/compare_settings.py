@@ -7,10 +7,10 @@ from pathlib import Path
 import random
 import sys
 
-import q1
-
-PRACTICES = Path(__file__).resolve().parents[1]
+PRACTICES = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PRACTICES))
+sys.path.insert(0, str(PRACTICES / 'Practice_1' / 'revised'))
+from Practice_2.hub_search import q1
 from Practice_1.revised.benchmark import exhaustive_partitions, make_cases
 
 REFERENCE = PRACTICES / "Practice_1" / "revised" / "benchmark_results.csv"

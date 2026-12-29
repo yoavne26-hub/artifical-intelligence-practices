@@ -17,9 +17,11 @@ DEFAULT_MUTATION_RATE = 0.15
 def load_county_graph(csv_path=None):
     """Each CSV pair describes an undirected edge. Self rows also name islands."""
     if csv_path is None:
-        csv_path = MODULE_DIR / "adjacency.csv"
-        if not csv_path.is_file():
-            csv_path = Path.cwd() / "adjacency.csv"
+        # In the practice folder the CSV lives one level above the two delivery files.
+        for directory in (MODULE_DIR, Path.cwd(), MODULE_DIR.parent):
+            csv_path = directory / "adjacency.csv"
+            if csv_path.is_file():
+                break
 
     graph = defaultdict(set)
     with open(csv_path, encoding="utf-8-sig", newline="") as source:
@@ -322,7 +324,8 @@ def anneal(problem, rng, start_temperature=1.0, end_temperature=0.01, *, include
 def local_beam(problem, rng):
     """Expand the entire bag together and keep the three best successors."""
     bag = problem.initial_pool(3, rng)
-    best = min(bag, key=problem.cost)
+    # Only the cost is used to detect stagnation. Return a member of the final bag.
+    lowest_cost = min(map(problem.cost, bag))
     history = []
     stale = 0
     for _ in range(50):
@@ -333,14 +336,14 @@ def local_beam(problem, rng):
         bag = tuple(ranked[i % len(ranked)] for i in range(3))
         if len(history) < 10:
             history.append(bag)
-        if problem.cost(bag[0]) < problem.cost(best):
-            best = bag[0]
+        if problem.cost(bag[0]) < lowest_cost:
+            lowest_cost = problem.cost(bag[0])
             stale = 0
         else:
             stale += 1
             if stale == 10:
                 break
-    return best, tuple(history)
+    return min(bag, key=problem.cost), tuple(history)
 
 
 def crossover(problem, parent_a, parent_b, rng):
@@ -417,13 +420,13 @@ def solve(problem, method, rng):
     if method == 1:
         return astar(problem)
     if method == 2:
-        return hill_climb(problem, rng)
-    if method == 3:
         return anneal(problem, rng)
-    if method == 4:
+    if method == 3:
         return local_beam(problem, rng)
-    if method == 5:
+    if method == 4:
         return genetic(problem, rng)
+    if method == 5:
+        return hill_climb(problem, rng)
     raise ValueError("search_method must be an integer from 1 to 5.")
 
 
@@ -440,26 +443,27 @@ def format_list(hubs):
 
 def print_details(problem, method, trace):
     def describe(state):
-        return f"{format_list(state)} (cost={problem.cost(state)})"
+        return f"{format_list(state)} cost: {problem.cost(state)}"
 
     if method == 1:
         print("Heuristic:", trace, sep="\n")
-    elif method == 3:
+    elif method == 2:
         print("Actions:")
         for t, (old, new, delta, temp, prob, accepted) in enumerate(trace, 1):
             decision = "accepted" if accepted else "rejected"
-            print(f"{t}. {format_hub(old)} -> {format_hub(new)} | "
-                  f"delta={delta} T={temp:.8g} p={prob:.8g} {decision}")
-    elif method == 4:
-        print("Bags:")
+            change = f"+{delta}" if delta > 0 else str(delta)
+            print(f"t={t}, T={temp}, action: replace {format_hub(old)} with {format_hub(new)}, "
+                  f"cost change: {change}, probability: {prob}, {decision}")
+    elif method == 3:
+        print("Beam:")
         for step, bag in enumerate(trace, 1):
-            print(f"{step}. " + " | ".join(map(describe, bag)))
-    elif method == 5:
-        print("Population after generation 1:")
+            print(f"Step {step}:")
+            for state in bag:
+                print(f"  {describe(state)}")
+    elif method == 4:
+        print("Population:")
         for i, state in enumerate(trace, 1):
             print(f"{i}. {describe(state)}")
-    if method in (3, 4) and len(trace) < 10:
-        print("No legal moves remaining.")
 
 
 def print_result(problem, state, method, trace, detail_output):
@@ -473,7 +477,6 @@ def print_result(problem, state, method, trace, detail_output):
     for (start, _), hub in zip(problem.locations, assignments):
         if hub is None:
             print("No hub assigned")
-            print("Cost: inf")
         else:
             route = problem.path(start, hub[0])
             print("{" + " -> ".join(route) + "}")

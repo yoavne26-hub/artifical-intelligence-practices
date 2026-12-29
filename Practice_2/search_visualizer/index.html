@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Hub Search Lab | Practice 2</title>
+  <link rel="stylesheet" href="font.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-hill" viewBox="0 0 24 24"><path d="m2 19 7-13 5 9 3-6 5 10Z"/><path d="m6.8 10.5 2.5 1.8 2.2-1.5"/></symbol>
+    <symbol id="i-anneal" viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v8M18 6h3m-3 4h2"/><circle cx="12" cy="18" r="1"/></symbol>
+    <symbol id="i-beam" viewBox="0 0 24 24"><path d="M5 7v4h14V7M12 11v5M12 11V7"/><rect x="2" y="2" width="6" height="5" rx="1"/><rect x="16" y="2" width="6" height="5" rx="1"/><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-genetic" viewBox="0 0 24 24"><path d="M5 3c0 11 14 7 14 18M19 3C19 14 5 10 5 21M6 5h12M6 19h12M8 8h8M8 16h8"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M3 4v16h18M7 15V9m5 6V5m5 10v-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.1M16 8h.1M8 16h.1M16 16h.1M12 12h.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+    <symbol id="i-run" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.2M3 12h.2M3 18h.2"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M6 5v14m12 0L9 12l9-7Z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M6 19l9-7-9-7Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.9a1 1 0 0 1 1.5-.9l12 7.1a1 1 0 0 1 0 1.8L7.5 20A1 1 0 0 1 6 19.1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8 0V5" stroke-width="4"/></symbol>
+  </svg>
+  <header>
+    <div><div class="kicker">Practice 02 <span>/</span> Local search</div><h1>Hub Search Lab<span>.</span></h1></div>
+    <div class="helpbar"><button id="help" class="text-button" data-icon="info">How it works</button><button class="compare" id="compare" data-icon="compare">Compare methods</button></div>
+  </header>
+  <main>
+    <aside class="panel">
+      <div class="row"><h2>Scenario</h2><button type="button" class="icon-button" id="reset" aria-label="Reset scenario" title="Reset scenario" data-icon="reset"></button></div>
+      <form id="form">
+        <label class="field">Preset<select id="preset">
+          <option value="national">Nationwide mix</option>
+          <option value="example">Assignment example</option>
+          <option value="difficult">Four hubs, two parties</option>
+          <option value="scarce">One hub, two parties</option>
+          <option value="southwest">Southwest</option>
+          <option value="islands">Islands and mainland</option>
+          <option value="custom" disabled>Custom scenario</option>
+        </select></label>
+        <div class="settings">
+          <div class="field"><label for="slots">Hubs</label><div class="input-group">
+            <button type="button" id="less" aria-label="Fewer hubs" data-icon="minus"></button>
+            <input id="slots" type="number" min="1" max="5" value="4" required>
+            <button type="button" id="more" aria-label="More hubs" data-icon="plus"></button>
+          </div></div>
+          <div class="field"><label for="seed">Random seed</label><div class="input-group">
+            <input id="seed" type="number" min="0" max="4294967295" step="1" value="42" required>
+            <button type="button" id="reroll" title="New seed" aria-label="New seed" data-icon="dice"></button>
+          </div></div>
+        </div>
+        <div class="row list-heading"><h3>Starting counties</h3><span id="count"></span></div>
+        <div id="locations"></div>
+        <datalist id="counties"></datalist>
+        <div class="row add-tools"><button type="button" data-icon="plus" id="add">Add county</button><button type="button" data-icon="dice" id="random">Randomize</button></div>
+        <p id="edit-status" role="status" hidden></p>
+        <button type="submit" id="run" data-icon="run">Run search</button>
+      </form>
+    </aside>
+    <section class="workspace" aria-label="Search replay">
+      <nav id="methods" aria-label="Search method">
+        <button data-method="hill" data-icon="hill" aria-pressed="false">Hill climbing</button>
+        <button data-method="anneal" data-icon="anneal" aria-pressed="true">Simulated annealing</button>
+        <button data-method="beam" data-icon="beam" aria-pressed="false">Local beam</button>
+        <button data-method="genetic" data-icon="genetic" aria-pressed="false">Genetic algorithm</button>
+      </nav>
+      <section id="stage">
+        <div class="metrics">
+          <div><span>Current cost</span><strong id="cost"></strong></div>
+          <div><span>Best so far</span><strong id="best"></strong></div>
+          <div><span>Optimal cost</span><strong id="optimal"></strong></div>
+          <div><span>Served</span><strong id="served"></strong></div>
+          <div class="view" role="group" aria-label="View">
+            <button id="mapView" aria-pressed="true" data-icon="map">Map</button>
+            <button id="routeView" aria-pressed="false" data-icon="list">Routes</button>
+          </div>
+        </div>
+        <div id="visual">
+          <div id="mapArea">
+            <canvas id="map" role="img" aria-label="County map showing campaign routes and hubs"></canvas>
+            <div class="zoom">
+              <button id="in" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
+              <button id="out" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
+              <button id="fit" title="Fit to routes" aria-label="Fit to routes" data-icon="fit"></button>
+              <button id="home" title="Reset view" aria-label="Reset map view" data-icon="reset"></button>
+            </div>
+            <div id="tooltip" hidden></div>
+            <div id="missing" hidden></div>
+          </div>
+          <div id="routes" hidden></div>
+        </div>
+        <div class="legend"><span><i class="blue"></i>Blue</span><span><i class="red"></i>Red</span><span><i class="county"></i>Start</span><span><i class="diamond"></i>Hub</span><span id="unserved" hidden><i class="empty"></i>Unassigned</span>
+          <button id="names" aria-pressed="true">Labels <i></i></button>
+        </div>
+      </section>
+      <section class="panel playback">
+        <div class="row replay-heading">
+          <h2>Search replay</h2>
+          <button id="accepted" type="button" title="Skip rejected proposals and show the next accepted move">Next accepted move</button>
+          <output id="step"></output>
+        </div>
+        <div class="player">
+          <button class="icon-button" id="prev" title="Previous step (left arrow)" aria-label="Previous step" data-icon="back"></button>
+          <button id="play" aria-label="Play" title="Play (space)" data-icon="play"></button>
+          <button class="icon-button" id="next" title="Next step (right arrow)" aria-label="Next step" data-icon="next"></button>
+          <div id="scrub"><svg id="curve" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <input id="slider" type="range" min="0" max="200" value="0" aria-label="Replay position">
+          </div>
+          <select id="speed" aria-label="Playback speed"><option value="1">1x</option><option selected value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>
+          <button id="finish">Jump to result</button>
+        </div>
+        <div id="event"></div>
+        <div id="pool" hidden></div>
+      </section>
+    </section>
+  </main>
+  <footer>Practice 2 · Foundations of Artificial Intelligence <button id="sources">Map credits</button></footer>
+  <template id="location-template">
+    <div class="location"><button type="button" class="party"></button><input type="text" autocomplete="off" required list="counties" placeholder="Search counties"><button type="button" class="remove" data-icon="close"></button></div>
+  </template>
+  <dialog id="overlay"><div class="row"><h2 id="dialog-title"></h2><button id="close" class="icon-button" aria-label="Close" data-icon="close"></button></div><div id="details"></div></dialog>
+  <script src="graph.js"></script>
+  <script src="atlas.js"></script>
+  <script src="engine.js"></script>
+  <script src="map.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
