@@ -41,6 +41,14 @@ The third argument chooses the search method. Set the fourth argument to `False`
 
 Each input is assigned to its nearest reachable hub of the same party. If full coverage is impossible, the solver first maximizes the number served. In the example, changing the budget to one hub serves both Blue locations and leaves only Fairfield unassigned.
 
+The solver uses at most one hub per reachable county and party pair. If no legal relocation exists, annealing and beam search end the trace with `No legal moves remaining.`
+
+## Simulated annealing
+
+Each proposal moves one hub. I first consider campaign locations and counties that minimize travel for a group. If there are no such moves, I try adjacent counties. I draw one of the available placements uniformly at random. Hill climbing, beam search and genetic mutation still include adjacent counties at every step.
+
+The temperature follows `T(t) = 0.01^((t - 1) / 199)` for steps 1 through 200. A move that adds one county change has a 36.79% chance of acceptance at step 1 and about a 0.0051% chance at step 100. The search returns its current placement after the last proposal.
+
 ## Reproduce the experiments
 
 Run these commands from this directory. The tests and experiments run separately from the submission module.
@@ -48,21 +56,34 @@ Run these commands from this directory. The tests and experiments run separately
 ```sh
 python3 -B -m unittest -q
 python3 -B compare_settings.py
+python3 -B compare_settings.py --validation
 ```
 
 [test_q1.py](test_q1.py) checks the public interface, routes, search behavior and edge cases. It also compares A* against an exhaustive enumeration of labeled hub placements on 100 small graphs.
 
-[compare_settings.py](compare_settings.py) repeats the temperature and mutation experiments in Question 1. It uses the eight [Practice 1 cases](../Practice_1/revised/benchmark.py) and their [reference optima](../Practice_1/revised/benchmark_results.csv). Keep both practice folders in place to run this comparison. The solver itself runs independently.
+[compare_settings.py](compare_settings.py) first uses eight [Practice 1 cases](../Practice_1/revised/benchmark.py) and their [reference optima](../Practice_1/revised/benchmark_results.csv). Each setting uses seeds 0 through 19 on every layout. A run counts as optimal if it matches both the maximum coverage and the minimum cost at that coverage. Keep both practice folders in place to run the experiments. The solver itself runs independently.
 
 | Method | Setting | Optimal runs |
 | --- | --- | ---: |
-| Simulated annealing | Start at 2 | 152/160 |
-| Simulated annealing | Start at 10 | 147/160 |
+| Simulated annealing | Always include adjacent sites, cool from 2 to 0.1 | 152/160 |
+| Simulated annealing | Adjacent sites as a fallback, cool from 2 to 0.1 | 158/160 |
+| Simulated annealing | Adjacent sites as a fallback, cool from 1 to 0.01 | 160/160 |
 | Genetic algorithm | No mutation | 57/160 |
 | Genetic algorithm | 15% mutation | 160/160 |
 | Genetic algorithm | 30% mutation | 160/160 |
 
-Each setting uses seeds 0 through 19 on every case. A run counts as optimal only if it matches both the reference coverage and travel cost. The results describe these particular cases and seeds.
+The `--validation` run also computes the exact optima for 36 additional layouts by enumerating compatible partitions. Each has 8 to 10 requests and 2 to 5 hubs. The genetic algorithm with 15% mutation reached the optimum in **237/240** runs on 12 layouts. Four used only Blue locations, four had two Red locations and the rest Blue, and four combined a cluster with two outliers.
+
+I compared the original and final annealing settings on 24 separate layouts after choosing the settings. Each comparison used the same starting placement and random seed for both versions.
+
+| Layouts | Original optimal runs | Final optimal runs |
+| --- | ---: | ---: |
+| Eight nationwide, one party | 82/160 | 122/160 |
+| Eight nationwide, both parties | 124/160 | 151/160 |
+| Eight clusters with two outliers each | 129/160 | 160/160 |
+| **Total** | **335/480** | **433/480** |
+
+Nationwide single-party layouts accounted for 38 of the 47 remaining misses. These results depend on the layouts and seeds. The layout seeds were 432812 for the genetic algorithm and 814267 for annealing. Each cluster lies within three moves of a random center and each outlier is at least 15 moves from it. Trial seeds are `base + 1000 * layout + j`, with one-based layout numbers and `j` from 0 through 19. The bases are 900000 and 1900000, respectively.
 
 ## Rebuild the answers
 

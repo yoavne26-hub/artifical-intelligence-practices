@@ -161,8 +161,8 @@ class Problem:
         # Some inputs have fewer distinct legal placements than the pool size.
         return pool + rng.choices(pool, k=size - len(pool))
 
-    def neighbors(self, state):
-        """Move one hub to an adjacent site, campaign site or group median."""
+    def neighbors(self, state, *, include_adjacent=True):
+        """Relocate one hub to a campaign site, group median or optional adjacent site."""
         members = defaultdict(list)
         for i, hub in enumerate(self.assignments(state)):
             if hub is not None:
@@ -173,8 +173,9 @@ class Problem:
             rest = tuple(h for h in state if h != old)
             group = self.group_of[old]
             spare = any(self.group_of[h] == group for h in rest)
-            candidates = {(v, party) for v in self.graph[county]}
-            candidates.update(h for h in self.demand if spare or self.group_of[h] == group)
+            candidates = {h for h in self.demand if spare or self.group_of[h] == group}
+            if include_adjacent:
+                candidates.update((v, party) for v in self.graph[county])
             if members[old]:
                 candidates.add(self.median(tuple(members[old])))
                 # A new location can shift the best site across a plateau.
@@ -293,13 +294,16 @@ def hill_climb(problem, rng):
     return min(winners, key=problem.cost), ()
 
 
-def anneal(problem, rng, start_temperature=2.0):
+def anneal(problem, rng, start_temperature=1.0, end_temperature=0.01, *, include_adjacent=False):
     """Use the lecture's acceptance rule with VALUE = -travel_cost."""
     current = problem.initial_state(rng, 2)
     actions = []
     for t in range(1, 201):
-        temperature = start_temperature * (0.1 / start_temperature) ** ((t - 1) / 199)
-        options = problem.neighbors(current)
+        temperature = start_temperature * (end_temperature / start_temperature) ** ((t - 1) / 199)
+        # Spend the limited proposals on campaign sites and group medians first.
+        options = problem.neighbors(current, include_adjacent=include_adjacent)
+        if not options and not include_adjacent:
+            options = problem.neighbors(current)
         if not options:
             break
         candidate = rng.choice(options)
